@@ -1,0 +1,31 @@
+x-app: &app
+  build: { context: ., network: host }
+  image: cortex-honeypot
+  restart: unless-stopped
+  env_file: .env
+  volumes: [data:/data]
+  tmpfs: [/tmp]
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  logging: { driver: json-file, options: { max-size: 5m, max-file: "3" } }
+
+services:
+  trap:
+    <<: *app
+    command: node src/trap.js
+    ports: ["127.0.0.1:${TRAP_PORT:-8081}:8080"]
+    mem_limit: 192m
+    cpus: 0.5
+    pids_limit: 64
+  dash:
+    <<: *app
+    command: node src/dash.js
+    ports: ["127.0.0.1:${DASH_PORT:-8082}:8080"]
+    mem_limit: 192m
+    cpus: 0.5
+    pids_limit: 64
+    depends_on: [trap]
+
+volumes:
+  data:
